@@ -52,6 +52,8 @@ html.rot #menu{left:calc(8px + env(safe-area-inset-top,0px));top:8px}
 #lob section,#lob #cards{display:none;position:absolute;z-index:2;top:0;bottom:0;right:0;width:min(46%,360px);box-sizing:border-box;overflow:auto;background:#12071ff2;padding:12px;border-radius:0;border:0;border-left:3px solid #ffc21a;align-content:start}
 #lob section.open{display:flex;justify-content:flex-start}#lob section>*{flex-shrink:0}#lob #cards.open{display:grid;grid-template-columns:1fr 1fr}
 #lob .x{align-self:flex-end;background:#e8453c;padding:4px 14px}
+
+*{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
 </style></head><body>
 <div id="err" style="position:fixed;z-index:30;left:0;bottom:0;background:#900;font:12px monospace;direction:ltr"></div><div id="lob"><div id="hero"><div id="logo">RGAREG</div>
 <div id="slots"></div><nav><button data-go="pc">🎨<br>السكنات</button><button data-go="pr">👥<br>الأصحاب</button></nav><button id="modebtn" data-go="cards"></button><button id="go" hidden></button></div>
@@ -71,6 +73,11 @@ html.rot #menu{left:calc(8px + env(safe-area-inset-top,0px));top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
+// no double-tap zoom
+let lastTap=0;document.addEventListener('touchend',e=>{const now=Date.now(),quick=now-lastTap<350;lastTap=now;if(!quick||!e.cancelable||e.target.closest('input,select'))return;e.preventDefault();const b=e.target.closest('button,label');if(b)b.click()},{passive:false});
+['gesturestart','gesturechange'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+
 addEventListener('error',e=>{const d=document.getElementById('err');if(d)d.textContent=e.message+' @'+e.lineno});
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#2a8fbd');
@@ -214,7 +221,7 @@ if(b.t<=0){S.remove(b.m);if(o)o.bomb=null;explode(b);return false}return true});
 booms=booms.filter(b=>{b.t+=dt;b.m.scale.setScalar(.5+b.t*7);b.m.material.opacity=1-b.t*2.5;if(b.t>.4){S.remove(b.m);return false}return true});
 const left=P.filter(f=>!f.dead);
 const teams=mode==1&&new Set(left.map(f=>P.indexOf(f)%2)).size<=1;
-if(mode==8){const w=!over&&P.find(f=>f.ct>=15);if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 👑')}}else if(mode==7){const w=!over&&null;if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 🏆')}}else if(mode==6){const w=!over&&left.find(f=>f.pts[2].p.x>FIN);if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 🏁')}}else if(!over&&(left.length<=1||teams||left.every(f=>!f.me&&!f.peer))){over=3;emit('win');const t=left.length?P.indexOf(left[0])%2:0,ids=teams&&left.length?[t,t+2]:left.length==1?[P.indexOf(left[0])]:[];
+if(mode==8){const w=!over&&P.find(f=>f.ct>=15);if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 👑')}}else if(mode==7){const w=!over&&P.find(f=>f.k>=10);if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 🏆')}}else if(mode==6){const w=!over&&left.find(f=>f.pts[2].p.x>FIN);if(w){over=4;emit('win');award([P.indexOf(w)],'فاز '+w.name+' 🏁')}}else if(!over&&(left.length<=1||teams||left.every(f=>!f.me&&!f.peer))){over=3;emit('win');const t=left.length?P.indexOf(left[0])%2:0,ids=teams&&left.length?[t,t+2]:left.length==1?[P.indexOf(left[0])]:[];
 award(ids,teams&&left.length?'فاز فريق '+['🔵','🔴'][t]+' 🏆':left.length==1?'فاز '+left[0].name+' 🏆':left.length?'طحتو 😂':'طحتو كلكم 😂')}
 if(over){over-=dt;if(over<=0){const o=P.map(f=>[f.peer,f.seq]);reset();o.forEach(([p,q],i)=>{P[i].peer=p;P[i].seq=q})}}
 showHud(0,me.dead?0:me.hp)}
